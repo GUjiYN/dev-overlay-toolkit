@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevJoy Improvements Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #111;
+            color: #fff;
+        }
+        
+        .test-info {
+            background: #222;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .test-info h2 {
+            margin-top: 0;
+            color: #10b981;
+        }
+        
+        .test-info ul {
+            margin: 0;
+        }
+        
+        .test-info li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-info">
+        <h2>DevJoy Improvements Test</h2>
+        <p>This page tests the following improvements:</p>
+        <ul>
+            <li><strong>Beautiful Scrollbars:</strong> Custom styled thin scrollbars in content areas</li>
+            <li><strong>Condensed Layout:</strong> Reduced padding, smaller fonts, more compact design</li>
+            <li><strong>Fixed Tab Badges:</strong> Properly centered badges with correct alignment</li>
+        </ul>
+        <p>Look for the DevJoy overlay in the top-right corner and test its functionality.</p>
+    </div>
+
+    <!-- Load DevJoy with improvements -->
+    <script src="/devjoy.js"></script>
+    
+    <script>
+        // Add some test environment variables for demonstration
+        window.VITE_MODE = 'development';
+        window.FRAMEWORK = 'Vite + React';
+        
+        // Wait for DevJoy to load and add a test tab
+        setTimeout(() => {
+            if (window.DevJoy) {
+                window.DevJoy.registerTab('test-improvements', {
+                    label: 'Test Tab',
+                    icon: '🧪',
+                    render: () => `
+                        <div>
+                            <h4 style="color: #ffffff; font-size: 12px; font-weight: 600; margin-bottom: 10px;">
+                                Improvements Test Tab
+                            </h4>
+                            <div style="
+                                max-height: 200px; 
+                                overflow-y: auto;
+                                background: #333333;
+                                border-radius: 6px;
+                                padding: 10px;
+                                scrollbar-width: thin;
+                                scrollbar-color: #404040 transparent;
+                            " class="test-scroll-area">
+                                <style>
+                                    .test-scroll-area::-webkit-scrollbar {
+                                        width: 4px;
+                                    }
+                                    .test-scroll-area::-webkit-scrollbar-track {
+                                        background: transparent;
+                                    }
+                                    .test-scroll-area::-webkit-scrollbar-thumb {
+                                        background: #404040;
+                                        border-radius: 2px;
+                                    }
+                                    .test-scroll-area::-webkit-scrollbar-thumb:hover {
+                                        background: #555555;
+                                    }
+                                </style>
+                                ${Array.from({length: 20}, (_, i) => 
+                                    `<div style="color: #fff; font-size: 10px; padding: 4px 0; border-bottom: 1px solid #444;">
+                                        Test Item ${i + 1} - This is a scrollable area to test the beautiful scrollbars
+                                    </div>`
+                                ).join('')}
+                            </div>
+                            <div style="margin-top: 10px; padding: 8px; background: #1e3a8a; border-radius: 4px;">
+                                <div style="color: #fff; font-size: 10px;">
+                                    ✅ Condensed layout with smaller padding and fonts<br>
+                                    ✅ Beautiful custom scrollbars<br>
+                                    ✅ Properly centered tab badges
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    badge: () => '✓'
+                });
+                
+                console.log('Test tab registered successfully!');
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

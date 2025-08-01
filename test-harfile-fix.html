@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test HAR File Fix</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+    <!-- Load DevJoy -->
+    <script src="/public/devjoy.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Test HAR File Storage Fix</h1>
+        
+        <div id="status"></div>
+        
+        <h2>DevJoy API Test</h2>
+        <button onclick="testDevJoyAPI()">Test DevJoy API</button>
+        <button onclick="testHarStorage()">Test HAR Registry</button>
+        <button onclick="clearLocalStorage()">Clear localStorage</button>
+        
+        <h2>File Upload Test</h2>
+        <p>Use the DevJoy overlay to upload a HAR file and then test the APIs below:</p>
+        
+        <div id="results"></div>
+        
+        <h2>External Script Simulation</h2>
+        <button onclick="simulateExternalScript()">Simulate External MSW Script</button>
+        
+        <div id="external-results"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = new Date().toLocaleTimeString() + ': ' + message;
+            statusDiv.appendChild(div);
+            console.log(message);
+        }
+
+        function testDevJoyAPI() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+            
+            try {
+                if (!window.DevJoy) {
+                    log('DevJoy not available', 'error');
+                    return;
+                }
+                
+                log('DevJoy API available', 'success');
+                
+                // Test getting active HAR
+                const activeHar = window.DevJoy.getActiveHar();
+                const activeHarId = window.DevJoy.getActiveHarId();
+                const activeHarPath = window.DevJoy.getActiveHarPath();
+                const allHars = window.DevJoy.getAllHarFiles();
+                
+                const results = {
+                    'Active HAR': activeHar,
+                    'Active HAR ID': activeHarId,
+                    'Active HAR Path': activeHarPath,
+                    'All HAR Files': allHars,
+                    'Environment Variables': window.DevJoy.getEnvVars()
+                };
+                
+                resultsDiv.innerHTML = '<pre>' + JSON.stringify(results, null, 2) + '</pre>';
+                
+                log(`Found ${allHars.length} HAR files`, allHars.length > 0 ? 'success' : 'info');
+                
+            } catch (error) {
+                log('Error testing DevJoy API: ' + error.message, 'error');
+            }
+        }
+
+        function testHarStorage() {
+            try {
+                // Check if HAR registry exists
+                if (window.DevJoyHarRegistry) {
+                    log(`HAR Registry contains ${window.DevJoyHarRegistry.size} entries`, 'success');
+                    
+                    // List registry contents
+                    const registryContents = [];
+                    window.DevJoyHarRegistry.forEach((value, key) => {
+                        registryContents.push({
+                            id: key,
+                            name: value.name,
+                            hasHarData: !!value.harData,
+                            entriesCount: value.harData?.log?.entries?.length || 0
+                        });
+                    });
+                    
+                    document.getElementById('results').innerHTML = 
+                        '<h3>HAR Registry Contents:</h3><pre>' + 
+                        JSON.stringify(registryContents, null, 2) + '</pre>';
+                        
+                } else {
+                    log('HAR Registry not initialized', 'info');
+                }
+                
+            } catch (error) {
+                log('Error testing HAR storage: ' + error.message, 'error');
+            }
+        }
+
+        function clearLocalStorage() {
+            try {
+                // Clear DevJoy-related localStorage
+                localStorage.removeItem('devjoy-har-files');
+                localStorage.removeItem('devjoy-active-har');
+                localStorage.removeItem('devjoy-position');
+                
+                // Clear HAR registry
+                if (window.DevJoyHarRegistry) {
+                    window.DevJoyHarRegistry.clear();
+                }
+                
+                log('Cleared localStorage and HAR registry', 'success');
+                
+                // Refresh DevJoy if available
+                if (window.DevJoy) {
+                    location.reload();
+                }
+                
+            } catch (error) {
+                log('Error clearing storage: ' + error.message, 'error');
+            }
+        }
+
+        function simulateExternalScript() {
+            const resultsDiv = document.getElementById('external-results');
+            resultsDiv.innerHTML = '<h3>External Script Simulation</h3>';
+            
+            try {
+                // This simulates how an external MSW setup script would work
+                const activeHarId = window.DevJoy.getActiveHarId();
+                
+                if (!activeHarId) {
+                    resultsDiv.innerHTML += '<p class="status error">No active HAR file found. Please upload and activate a HAR file first.</p>';
+                    return;
+                }
+                
+                // Get HAR data
+                const harData = window.DevJoy.getHarData(activeHarId);
+                const harPath = window.DevJoy.getActiveHarPath();
+                
+                if (harData) {
+                    const entries = harData.log.entries;
+                    const domains = [...new Set(entries.map(entry => {
+                        try {
+                            return new URL(entry.request.url).hostname;
+                        } catch {
+                            return 'invalid-url';
+                        }
+                    }))];
+                    
+                    const methods = [...new Set(entries.map(entry => entry.request.method))];
+                    
+                    const result = {
+                        'HAR File Path': harPath,
+                        'HAR ID': activeHarId,
+                        'Total Requests': entries.length,
+                        'Unique Domains': domains,
+                        'HTTP Methods': methods,
+                        'Sample URLs': entries.slice(0, 5).map(e => e.request.url)
+                    };
+                    
+                    resultsDiv.innerHTML += '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                    
+                    resultsDiv.innerHTML += `
+                        <div class="status success">
+                            ✅ External script can successfully access HAR data without localStorage quota issues!
+                        </div>
+                        <div class="status info">
+                            This data can be used to generate MSW handlers dynamically.
+                        </div>
+                    `;
+                    
+                } else {
+                    resultsDiv.innerHTML += '<p class="status error">Could not retrieve HAR data from registry</p>';
+                }
+                
+            } catch (error) {
+                resultsDiv.innerHTML += '<p class="status error">External script error: ' + error.message + '</p>';
+            }
+        }
+
+        // Listen for HAR activation events
+        window.addEventListener('msw-har-activated', (event) => {
+            log(`HAR file activated: ${event.detail.name}`, 'success');
+            log(`Event details: ${JSON.stringify(event.detail, null, 2)}`, 'info');
+        });
+
+        // Initialize
+        setTimeout(() => {
+            if (window.DevJoy) {
+                log('DevJoy initialized successfully', 'success');
+            } else {
+                log('DevJoy not found - check if devjoy.js loaded correctly', 'error');
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

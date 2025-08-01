@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevJoy Test Page</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+    <script src="/public/devjoy.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>DevJoy Testing Page</h1>
+        <p>This page tests the DevJoy overlay functionality with the latest fixes.</p>
+        
+        <div id="status-container">
+            <div class="status info">Loading DevJoy...</div>
+        </div>
+
+        <div style="margin: 20px 0;">
+            <button onclick="testToggle()">Toggle DevJoy</button>
+            <button onclick="testAddTab()">Add Test Tab</button>
+            <button onclick="checkStatus()">Check Status</button>
+        </div>
+
+        <div id="test-results">
+            <h3>Test Instructions:</h3>
+            <ol>
+                <li><strong>Collapsed Menu Click Test:</strong> When DevJoy is collapsed (small indicator), click on it to expand.</li>
+                <li><strong>Close Button Test:</strong> When expanded, click the large × button to close - it should be easy to click and won't freeze.</li>
+                <li><strong>Multiple Toggle Test:</strong> Toggle the overlay multiple times to ensure no page freeze occurs.</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function updateStatus(message, type = 'info') {
+            const container = document.getElementById('status-container');
+            container.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function testToggle() {
+            if (window.DevJoy) {
+                window.DevJoy.toggle();
+                updateStatus('DevJoy toggled successfully!', 'success');
+            } else {
+                updateStatus('DevJoy not available!', 'error');
+            }
+        }
+
+        function testAddTab() {
+            if (window.DevJoy) {
+                window.DevJoy.registerTab('test-tab', {
+                    label: 'Test Tab',
+                    icon: '🧪',
+                    render: () => `
+                        <div style="text-align: center; padding: 20px;">
+                            <h4 style="color: #ffffff; margin-bottom: 10px;">Test Tab Active!</h4>
+                            <p style="color: #888; font-size: 12px;">This tab was added dynamically for testing.</p>
+                            <button style="background: #10b981; color: white; border: none; border-radius: 4px; padding: 8px 16px; margin-top: 10px;" 
+                                    onclick="alert('Test button clicked!')">
+                                Test Button
+                            </button>
+                        </div>
+                    `,
+                    badge: () => 'TEST'
+                });
+                updateStatus('Test tab added successfully!', 'success');
+            } else {
+                updateStatus('DevJoy not available!', 'error');
+            }
+        }
+
+        function checkStatus() {
+            if (window.DevJoy) {
+                const envVars = window.DevJoy.getEnvVars();
+                const harFiles = window.DevJoy.getAllHarFiles();
+                const activeHar = window.DevJoy.getActiveHar();
+                
+                updateStatus(`
+                    DevJoy Status: ✅ Loaded<br>
+                    Environment Variables: ${Object.keys(envVars).length}<br>
+                    HAR Files: ${harFiles.length}<br>
+                    Active HAR: ${activeHar ? activeHar.name : 'None'}
+                `, 'success');
+            } else {
+                updateStatus('DevJoy not loaded!', 'error');
+            }
+        }
+
+        // Check DevJoy availability on page load
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                if (window.DevJoy) {
+                    updateStatus('DevJoy loaded successfully! Look for the indicator in the top-right corner.', 'success');
+                } else {
+                    updateStatus('DevJoy failed to load. Check console for errors.', 'error');
+                }
+            }, 1000);
+        });
+
+        // Log toggle events for debugging
+        let toggleCount = 0;
+        const originalToggle = window.DevJoy?.toggle;
+        if (window.DevJoy) {
+            window.DevJoy.toggle = function() {
+                toggleCount++;
+                console.log(`DevJoy toggle #${toggleCount}`);
+                if (originalToggle) {
+                    originalToggle.call(this);
+                }
+            };
+        }
+    </script>
+</body>
+</html>
